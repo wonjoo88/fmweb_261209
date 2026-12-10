@@ -10,6 +10,7 @@ import { URLS } from '@/constants/urls'
 import type { LoginRequest, LoginResponse } from '@/types/auth'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { saveAuth } from '@/lib/auth'
 
 const schema = z.object({
   email: z.email('이메일 형식이 아닙니다'),
@@ -33,12 +34,8 @@ export default function LoginPage() {
   const loginMutation = useMutation({
     mutationFn: (values:LoginRequest) => api.post<LoginResponse>('/auth/login', values).then((res) => res.data),
     onSuccess:(data)=>{
-      const {accessToken, refreshToken, ...user} = data
-      localStorage.setItem('accessToken', accessToken)
-      localStorage.setItem('refreshToken', refreshToken)
-      localStorage.setItem('user', JSON.stringify(user))
-
-      navigate(URLS.HOME, { replace: true })   
+      saveAuth(data)
+      navigate(URLS.HOME, { replace: true })
     }
   })
 
