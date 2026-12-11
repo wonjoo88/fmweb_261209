@@ -20,7 +20,6 @@ const schema = z.object({
 type LoginForm = z.infer<typeof schema>
 
 export default function LoginPage() {
-
   const navigate = useNavigate()
 
   const form = useForm<LoginForm>({
@@ -32,14 +31,15 @@ export default function LoginPage() {
   })
 
   const loginMutation = useMutation({
-    mutationFn: (values:LoginRequest) => api.post<LoginResponse>('/auth/login', values).then((res) => res.data),
-    onSuccess:(data)=>{
+    mutationFn: (values: LoginRequest) =>
+      api.post<LoginResponse>('/auth/login', values).then((res) => res.data),
+    onSuccess: (data) => {
       saveAuth(data)
       navigate(URLS.HOME, { replace: true })
-    }
+    },
   })
 
-   const handleOnSubmit = (values: LoginForm) => {
+  const handleOnSubmit = (values: LoginForm) => {
     loginMutation.mutate(values)
   }
   return (
@@ -62,7 +62,7 @@ export default function LoginPage() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" {...form.register('password')} />                
+                <Input id="password" type="password" {...form.register('password')} />
               </div>
             </div>
           </form>
@@ -71,7 +71,12 @@ export default function LoginPage() {
           {loginMutation.isError && (
             <p className="text-xs text-destructive">이메일 또는 비밀번호를 확인해주세요</p>
           )}
-          <Button type="submit" className="w-full" form="userForm" disabled={loginMutation.isPending}>
+          <Button
+            type="submit"
+            className="w-full"
+            form="userForm"
+            disabled={loginMutation.isPending}
+          >
             Login
           </Button>
         </CardFooter>

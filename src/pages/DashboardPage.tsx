@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from "@/lib/api"
-import type { DashboardResponse } from "@/types/main"
+import { api } from '@/lib/api'
+import type { DashboardResponse } from '@/types/main'
 
 const fetchDashboard = async () => {
   const res = await api.get<DashboardResponse>('/index', {
@@ -9,10 +9,8 @@ const fetchDashboard = async () => {
   return res.data
 }
 
-
 export default function DashboardPage() {
-
-  const { data, isPending, isError } = useQuery({
+  const { isPending, isError } = useQuery({
     queryKey: ['dashboard'],
     queryFn: fetchDashboard,
   })
@@ -20,6 +18,5 @@ export default function DashboardPage() {
   if (isPending) return <div>불러오는 중...</div>
   if (isError) return <div>데이터를 불러오지 못했습니다</div>
 
-
-   return <div>completedObCnt: {data.summaryTodayOrder.completedObCnt}</div>
+  return <div>여기가 메인</div>
 }

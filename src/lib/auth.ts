@@ -1,10 +1,9 @@
-import type { LoginResponse } from "@/types/auth"
-
+import type { LoginResponse } from '@/types/auth'
 
 export const clearAuth = () => {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    localStorage.removeItem('user')
+  localStorage.removeItem('accessToken')
+  localStorage.removeItem('refreshToken')
+  localStorage.removeItem('user')
 }
 
 export const saveAuth = (data: LoginResponse) => {
