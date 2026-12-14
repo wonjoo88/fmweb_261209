@@ -1,3 +1,4 @@
+
 import { URLS } from './urls'
 
 export interface MenuItem {
@@ -59,3 +60,16 @@ export const MENU: MenuItem[] = [
     ],
   },
 ]
+
+export const flattenMenu = (items:MenuItem[]):MenuItem[] =>
+  items.flatMap((item) => {
+
+    const self = item.path ? [item] : []
+    const below = flattenMenu(item.children ?? [])
+
+    return [...self, ...below]
+  })
+
+
+export const MENU_PAGES = flattenMenu(MENU)
+  
