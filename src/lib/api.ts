@@ -37,7 +37,8 @@ api.interceptors.response.use(
     original._retry = true
 
     try {
-      refreshing ??= refreshTokens().finally(() => {   // ??=는 "비어 있을 때만 넣는다"는 뜻
+      refreshing ??= refreshTokens().finally(() => {
+        // ??=는 "비어 있을 때만 넣는다"는 뜻
         refreshing = null
       })
       await refreshing

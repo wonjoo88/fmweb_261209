@@ -1,7 +1,3 @@
-
-
-export default function DtivPage(){
-    return(
-        <div>DtivPage</div>
-    )
+export default function DtivPage() {
+  return <div>DtivPage</div>
 }

@@ -19,25 +19,19 @@ interface UserMenuProps {
   userName?: string
 }
 
-
-
-
 export default function UserMenu({ userName }: UserMenuProps) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
-
-
-    const navigate = useNavigate()
-    const queryClient = useQueryClient()
-
-    const handleLogout = async () => {
+  const handleLogout = async () => {
     try {
-        await api.post('/auth/logout', { refreshToken: localStorage.getItem('refreshToken') })
+      await api.post('/auth/logout', { refreshToken: localStorage.getItem('refreshToken') })
     } finally {
-        clearAuth()
-        queryClient.clear()
-        navigate(URLS.LOGIN, { replace: true })
+      clearAuth()
+      queryClient.clear()
+      navigate(URLS.LOGIN, { replace: true })
     }
-    }
+  }
 
   return (
     <DropdownMenu>
@@ -54,9 +48,7 @@ export default function UserMenu({ userName }: UserMenuProps) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={handleLogout} >
-            Log out
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleLogout}>Log out</DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,8 +1,3 @@
-
-
-
-export default function DtinPage(){
-    return(
-        <div>DtinPage</div>
-    )
+export default function DtinPage() {
+  return <div>DtinPage</div>
 }

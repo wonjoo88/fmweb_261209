@@ -1,7 +1,3 @@
-
-
-export default function DtivePage(){
-    return(
-        <>DtivePage</>
-    )
+export default function DtivePage() {
+  return <>DtivePage</>
 }
