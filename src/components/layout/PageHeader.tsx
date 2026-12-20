@@ -9,13 +9,13 @@ import {
 } from '../ui/breadcrumb'
 import { URLS } from '@/constants/urls'
 import { MENU_PAGES } from '@/constants/menu'
-import PageDropDown from '../PageDropDown'
 
 export interface PageHeaderProps {
   badgeList?: React.ReactNode
+  dropDownBtns?: React.ReactNode
 }
 
-export default function PageHeader({ badgeList }: PageHeaderProps) {
+export default function PageHeader({ badgeList, dropDownBtns }: PageHeaderProps) {
   const { pathname } = useLocation()
   const pageTitle = MENU_PAGES.find((p) => p.path === pathname)?.label
 
@@ -39,9 +39,7 @@ export default function PageHeader({ badgeList }: PageHeaderProps) {
           <h2>{pageTitle}</h2>
           {badgeList}
         </div>
-        <div>
-          <PageDropDown sheet excelDown />
-        </div>
+        {dropDownBtns}
       </div>
     </div>
   )

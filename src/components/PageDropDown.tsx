@@ -18,11 +18,11 @@ import {
 import { useState } from 'react'
 
 interface PageDropDownProps {
-  sheet?: boolean
-  excelDown?: boolean
+  onSheet?: () => void
+  onExcelDown?: () => void
 }
 
-export default function PageDropDown({ sheet, excelDown }: PageDropDownProps) {
+export default function PageDropDown({ onSheet, onExcelDown }: PageDropDownProps) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -35,21 +35,23 @@ export default function PageDropDown({ sheet, excelDown }: PageDropDownProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-50" align="end">
         <DropdownMenuGroup>
-          {sheet && (
+          {onSheet && (
             <ButtonBoxIcon
               boxIcon={<FileSpreadsheet />}
               title="구글시트로열기"
               smIcon={<ExternalLink />}
               description="실시간 스프레드시트 연동"
+              onSelect={onSheet}
             />
           )}
-          {sheet && <DropdownMenuSeparator />}
-          {excelDown && (
+          {onSheet && onExcelDown && <DropdownMenuSeparator />}
+          {onExcelDown && (
             <ButtonBoxIcon
               boxIcon={<ArrowDownToLine />}
               title="엑셀다운로드"
               color="gray"
               description="조회목록 전체 내보내기"
+              onSelect={onExcelDown}
             />
           )}
         </DropdownMenuGroup>

@@ -1,4 +1,5 @@
 import PageHeader from '@/components/layout/PageHeader'
+import PageDropDown from '@/components/PageDropDown'
 import StatusBadge from '@/components/StatusBadge'
 
 export default function DtinPage() {
@@ -18,6 +19,7 @@ export default function DtinPage() {
             </StatusBadge>
           </>
         }
+        dropDownBtns={<PageDropDown onSheet={() => {}} onExcelDown={() => {}} />}
       />
     </div>
   )

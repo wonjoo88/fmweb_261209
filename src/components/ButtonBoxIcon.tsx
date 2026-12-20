@@ -18,6 +18,7 @@ interface ButtonBoxIconProps {
   title: string
   smIcon?: React.ReactNode
   description?: string
+  onSelect?: () => void
 }
 
 export default function ButtonBoxIcon({
@@ -26,9 +27,10 @@ export default function ButtonBoxIcon({
   title,
   smIcon,
   description,
+  onSelect,
 }: ButtonBoxIconProps) {
   return (
-    <DropdownMenuItem className="flex items-center p-2">
+    <DropdownMenuItem className="flex items-center p-2" onSelect={onSelect}>
       <div
         className={cn(
           'flex h-10 w-10 items-center justify-center rounded-sm p-2',
