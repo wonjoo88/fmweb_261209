@@ -114,8 +114,18 @@ export default function DtinPage() {
         }}
       >
         <FormWmsLinkSelect value={filters.wmslk} onChange={(v) => setFilter('wmslk', v)} />
-        <FormDatePicker title="시작일" value={filters.startDt} onChange={handleChangeStartDt} />
-        <FormDatePicker title="종료일" value={filters.endDt} onChange={handleChangeEndDt} />
+        <FormDatePicker
+          title="시작일"
+          value={filters.startDt}
+          onChange={handleChangeStartDt}
+          disabled={filters.endDt && { after: filters.endDt }} // 종료일 뒤는 못 고름
+        />
+        <FormDatePicker
+          title="종료일"
+          value={filters.endDt}
+          onChange={handleChangeEndDt}
+          disabled={filters.startDt && { before: filters.startDt }} // 시작일 앞은 못 고름
+        />
         <FormSelect
           title={'기준일자'}
           options={SEARCH_DT_OPTIONS}
