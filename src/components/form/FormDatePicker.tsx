@@ -9,7 +9,6 @@ interface FormDatePickerProps {
   title: string
   value: Date | undefined
   onChange: (date: Date | undefined) => void
-  // FormDatePicker: prop 하나 추가해서 Calendar 에 그대로 넘긴다
   disabled?: React.ComponentProps<typeof Calendar>['disabled']
 }
 
@@ -33,7 +32,7 @@ export default function FormDatePicker({ title, value, onChange, disabled }: For
             selected={value}
             onSelect={(date) => {
               onChange(date)
-              setOpen(false) // 고르면 닫기
+              setOpen(false)
             }}
             defaultMonth={value}
             disabled={disabled}

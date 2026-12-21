@@ -6,11 +6,18 @@ import { useId, useState } from 'react'
 interface FormSelectProps {
   title: string
   options?: Option[]
+  emptyLabel?: string
   value: string
   onChange: (value: string) => void
 }
 
-export default function FormSelect({ title, options, value, onChange }: FormSelectProps) {
+export default function FormSelect({
+  title,
+  options,
+  emptyLabel,
+  value,
+  onChange,
+}: FormSelectProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
 
@@ -30,6 +37,7 @@ export default function FormSelect({ title, options, value, onChange }: FormSele
           <SelectValue placeholder={title} />
         </SelectTrigger>
         <SelectContent>
+          {emptyLabel && <SelectItem value={''}>{emptyLabel}</SelectItem>}
           {options?.map((item) => (
             <SelectItem key={item.value} value={item.value}>
               {item.label}

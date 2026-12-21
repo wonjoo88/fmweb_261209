@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { endOfDay, getUnixTime, startOfDay, subDays } from 'date-fns'
+import { startOfDay, subDays } from 'date-fns'
 import FormDatePicker from '@/components/form/FormDatePicker'
 import FormSelect from '@/components/form/FormSelect'
 import FormWmsLinkSelect from '@/components/form/FormWmsLinkSelect'
@@ -62,8 +62,21 @@ export default function DtinPage() {
 
     const params: DtinListRequest = {
       wmsLinkId: Number(filters.wmslk),
-      startDt: getUnixTime(startOfDay(filters.startDt)),
-      endDt: getUnixTime(endOfDay(filters.endDt)),
+      startDt:
+        Date.UTC(
+          filters.startDt.getFullYear(),
+          filters.startDt.getMonth(),
+          filters.startDt.getDate(),
+        ) / 1000,
+      endDt:
+        Date.UTC(
+          filters.endDt.getFullYear(),
+          filters.endDt.getMonth(),
+          filters.endDt.getDate(),
+          23,
+          59,
+          59,
+        ) / 1000,
       searchDt: filters.searchDt as DtinSearchDt,
       search: filters.keyword.trim() || undefined,
       status: filters.status ? (filters.status as DtinStatus) : undefined,
@@ -71,6 +84,7 @@ export default function DtinPage() {
       pageSize: 1,
     }
 
+    // 데이터를 담아줄때 try catch 로 변경
     const res = await api.get<DtinListResponse>('/dtin', { params })
     console.log(res)
   }
@@ -102,6 +116,7 @@ export default function DtinPage() {
             <FormSelect
               title={'ORDER STATUS'}
               options={ORDER_STATUS_OPTIONS}
+              emptyLabel={'선택안함'}
               value={filters.status}
               onChange={(v) => setFilter('status', v)}
             />
