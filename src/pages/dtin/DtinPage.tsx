@@ -12,49 +12,66 @@ import { useState } from 'react'
 import { api } from '@/lib/api'
 import type { DtinListRequest, DtinListResponse, DtinSearchDt, DtinStatus } from '@/types/dtin'
 
+interface DtinFilters {
+  wmslk: string
+  startDt: Date | undefined
+  endDt: Date | undefined
+  searchDt: string
+  status: string
+  keyword: string
+}
+
+// 처음 값. 초기화할 때도 이걸 다시 부른다
+const createInitialFilters = (): DtinFilters => ({
+  wmslk: '-100',
+  startDt: subDays(new Date(), 7),
+  endDt: new Date(),
+  searchDt: 'REQ_DT',
+  status: '',
+  keyword: '',
+})
+
 export default function DtinPage() {
-  const [wmslk, setWmslk] = useState('-100')
-  const [startDt, setStartDt] = useState<Date | undefined>(() => subDays(new Date(), 7))
-  const [endDt, setEndDt] = useState<Date | undefined>(() => new Date())
-  const [searchDt, setSearchDt] = useState('REQ_DT')
-  const [status, setStatus] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [filters, setFilters] = useState(createInitialFilters)
+
+  // 값 하나만 바꾸는 함수
+  const setFilter = <K extends keyof DtinFilters>(key: K, value: DtinFilters[K]) =>
+    setFilters((prev) => ({ ...prev, [key]: value }))
 
   const handleChangeStartDt = (date: Date | undefined) => {
-    if (date && endDt && startOfDay(date) > startOfDay(endDt)) {
+    if (date && filters.endDt && startOfDay(date) > startOfDay(filters.endDt)) {
       toast.error('시작일은 종료일보다 늦을 수 없습니다.')
       return
     }
-    setStartDt(date)
+    setFilter('startDt', date)
   }
 
   const handleChangeEndDt = (date: Date | undefined) => {
-    if (date && startDt && startOfDay(date) < startOfDay(startDt)) {
+    if (date && filters.startDt && startOfDay(date) < startOfDay(filters.startDt)) {
       toast.error('종료일은 시작일보다 빠를 수 없습니다.')
       return
     }
-    setEndDt(date)
+    setFilter('endDt', date)
   }
 
   const handleSearch = async () => {
-    if (!startDt || !endDt) {
+    if (!filters.startDt || !filters.endDt) {
       toast.error('조회 기간을 선택해주세요.')
       return
     }
 
     const params: DtinListRequest = {
-      wmsLinkId: Number(wmslk),
-      startDt: getUnixTime(startOfDay(startDt)),
-      endDt: getUnixTime(endOfDay(endDt)),
-      searchDt: searchDt as DtinSearchDt,
-      search: keyword.trim() || undefined,
-      status: status ? (status as DtinStatus) : undefined,
+      wmsLinkId: Number(filters.wmslk),
+      startDt: getUnixTime(startOfDay(filters.startDt)),
+      endDt: getUnixTime(endOfDay(filters.endDt)),
+      searchDt: filters.searchDt as DtinSearchDt,
+      search: filters.keyword.trim() || undefined,
+      status: filters.status ? (filters.status as DtinStatus) : undefined,
       pageNo: 0,
       pageSize: 1,
     }
 
     const res = await api.get<DtinListResponse>('/dtin', { params })
-
     console.log(res)
   }
 
@@ -78,37 +95,32 @@ export default function DtinPage() {
       />
       <SearchPanel
         keywordPlaceholder="검색어를 입력해주세요."
-        keyword={keyword}
-        onKeywordChange={setKeyword}
+        keyword={filters.keyword}
+        onKeywordChange={(v) => setFilter('keyword', v)}
         detailSearch={
           <>
             <FormSelect
               title={'ORDER STATUS'}
               options={ORDER_STATUS_OPTIONS}
-              value={status}
-              onChange={setStatus}
+              value={filters.status}
+              onChange={(v) => setFilter('status', v)}
             />
           </>
         }
         detailSearchTitle="Detailed Search"
         onSearch={handleSearch}
         onReset={() => {
-          setWmslk('-100')
-          setStartDt(subDays(new Date(), 7))
-          setEndDt(new Date())
-          setSearchDt('REQ_DT')
-          setKeyword('')
-          setStatus('')
+          setFilters(createInitialFilters())
         }}
       >
-        <FormWmsLinkSelect value={wmslk} onChange={setWmslk} />
-        <FormDatePicker title="시작일" value={startDt} onChange={handleChangeStartDt} />
-        <FormDatePicker title="종료일" value={endDt} onChange={handleChangeEndDt} />
+        <FormWmsLinkSelect value={filters.wmslk} onChange={(v) => setFilter('wmslk', v)} />
+        <FormDatePicker title="시작일" value={filters.startDt} onChange={handleChangeStartDt} />
+        <FormDatePicker title="종료일" value={filters.endDt} onChange={handleChangeEndDt} />
         <FormSelect
           title={'기준일자'}
           options={SEARCH_DT_OPTIONS}
-          value={searchDt}
-          onChange={setSearchDt}
+          value={filters.searchDt}
+          onChange={(v) => setFilter('searchDt', v)}
         />
       </SearchPanel>
     </div>
