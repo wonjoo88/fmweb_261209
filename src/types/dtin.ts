@@ -10,6 +10,8 @@ export interface DtinListRequest {
   startDt: number
   endDt: number
   searchDt: DtinSearchDt
+  search?: string
+  status?: DtinStatus
   pageNo: number // 0이 첫 페이지
   pageSize: number
 }
