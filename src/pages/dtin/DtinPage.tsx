@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { Oval } from 'react-loader-spinner'
 import { startOfDay, subDays } from 'date-fns'
 import FormDatePicker from '@/components/form/FormDatePicker'
 import FormSelect from '@/components/form/FormSelect'
@@ -10,7 +11,15 @@ import StatusBadge from '@/components/StatusBadge'
 import { ORDER_STATUS_OPTIONS, SEARCH_DT_OPTIONS } from '@/constants/options'
 import { useState } from 'react'
 import { api } from '@/lib/api'
-import type { DtinListRequest, DtinListResponse, DtinSearchDt, DtinStatus } from '@/types/dtin'
+import type {
+  DtinItem,
+  DtinListRequest,
+  DtinListResponse,
+  DtinSearchDt,
+  DtinStatus,
+} from '@/types/dtin'
+import DataTable from '@/components/DataTable'
+import { dtinColumns } from './columns'
 
 interface DtinFilters {
   wmslk: string
@@ -33,6 +42,8 @@ const createInitialFilters = (): DtinFilters => ({
 
 export default function DtinPage() {
   const [filters, setFilters] = useState(createInitialFilters)
+  const [rows, setRows] = useState<DtinItem[]>([])
+  const [loading, setLoading] = useState(false)
 
   // 값 하나만 바꾸는 함수
   const setFilter = <K extends keyof DtinFilters>(key: K, value: DtinFilters[K]) =>
@@ -55,6 +66,8 @@ export default function DtinPage() {
   }
 
   const handleSearch = async () => {
+    if (loading) return
+
     if (!filters.startDt || !filters.endDt) {
       toast.error('조회 기간을 선택해주세요.')
       return
@@ -81,16 +94,34 @@ export default function DtinPage() {
       search: filters.keyword.trim() || undefined,
       status: filters.status ? (filters.status as DtinStatus) : undefined,
       pageNo: 0,
-      pageSize: 1,
+      pageSize: 100,
     }
 
-    // 데이터를 담아줄때 try catch 로 변경
-    const res = await api.get<DtinListResponse>('/dtin', { params })
-    console.log(res)
+    setLoading(true)
+    try {
+      const res = await api.get<DtinListResponse>('/dtin', { params })
+      setRows(res.data)
+    } catch {
+      toast.error('목록을 불러오지 못했습니다.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <div>
+      {loading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
+          <Oval
+            height="80"
+            width="80"
+            color="#8f51ff"
+            secondaryColor="#ddd5ff"
+            visible={loading}
+            ariaLabel="oval-loading"
+          />
+        </div>
+      )}
       <PageHeader
         badgeList={
           <>
@@ -148,6 +179,10 @@ export default function DtinPage() {
           onChange={(v) => setFilter('searchDt', v)}
         />
       </SearchPanel>
+
+      <div>
+        <DataTable columns={dtinColumns} data={rows} />
+      </div>
     </div>
   )
 }
