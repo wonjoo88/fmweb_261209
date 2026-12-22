@@ -9,11 +9,12 @@ import StatusBadge from '@/components/StatusBadge'
 const toDateTime = (v?: number | null) => (v ? format(new Date(v * 1000), 'yyyy-MM-dd HH:mm') : '')
 
 export const dtinColumns: ColumnDef<DtinItem>[] = [
-  { accessorKey: 'ganNo', header: '주문번호' },
-  { accessorKey: 'dataId', header: '접수번호' },
+  { accessorKey: 'ganNo', header: '주문번호', meta: { align: 'center' }, size: 260 },
+  { accessorKey: 'dataId', header: '접수번호', meta: { align: 'center' }, size: 200 },
   {
     accessorKey: 'status',
     header: '입고상태',
+    meta: { align: 'center' },
     cell: ({ row }) => {
       const status = row.original.status
       const label = ORDER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status
@@ -24,6 +25,7 @@ export const dtinColumns: ColumnDef<DtinItem>[] = [
   {
     accessorKey: 'cntyCd',
     header: '국가',
+    meta: { align: 'center' },
     cell: ({ row }) => {
       const code = row.original.cntyCd
       const Flag = hasFlag(code) ? Flags[code as keyof typeof Flags] : null
@@ -35,20 +37,23 @@ export const dtinColumns: ColumnDef<DtinItem>[] = [
       )
     },
   },
-  { accessorKey: 'wmsLinkName', header: 'WMS LINK' },
+  { accessorKey: 'wmsLinkName', header: 'WMS LINK', meta: { align: 'center' } },
   {
     accessorKey: 'dataRegDt',
     header: '입고 접수일',
+    meta: { align: 'center' },
     cell: ({ row }) => toDateTime(row.original.dataRegDt),
   },
   {
     accessorKey: 'arvDt',
     header: '창고 도착일',
+    meta: { align: 'center' },
     cell: ({ row }) => toDateTime(row.original.arvDt),
   },
   {
     accessorKey: 'dataUpdDt',
     header: '입고 완료일',
+    meta: { align: 'center' },
     cell: ({ row }) =>
       row.original.status === 'COMPLETED' ? toDateTime(row.original.dataUpdDt) : '',
   },
