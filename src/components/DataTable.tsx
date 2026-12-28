@@ -22,6 +22,8 @@ export default function DataTable<TData>({ columns, data }: DataTableProps<TData
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     sortDescFirst: false,
+    columnResizeMode: 'onChange',
+    defaultColumn: { minSize: 80 },
   })
 
   return (
@@ -33,7 +35,7 @@ export default function DataTable<TData>({ columns, data }: DataTableProps<TData
               <TableHead
                 key={header.id}
                 style={{ width: header.getSize() }}
-                className="flex shrink-0 items-center justify-center text-xs text-muted-foreground"
+                className="relative flex shrink-0 items-center justify-center text-xs text-muted-foreground"
               >
                 <button
                   type="button"
@@ -45,6 +47,19 @@ export default function DataTable<TData>({ columns, data }: DataTableProps<TData
                   {header.column.getIsSorted() === 'asc' && <ArrowUp className="size-3" />}
                   {header.column.getIsSorted() === 'desc' && <ArrowDown className="size-3" />}
                 </button>
+                {header.column.getCanResize() && (
+                  <div
+                    onMouseDown={header.getResizeHandler()}
+                    onTouchStart={header.getResizeHandler()}
+                    onDoubleClick={() => header.column.resetSize()}
+                    className={cn(
+                      'absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none select-none after:absolute after:top-1/4 after:right-0 after:h-1/2 after:w-px',
+                      header.column.getIsResizing()
+                        ? 'after:bg-primary'
+                        : 'after:bg-gray-300 hover:after:bg-gray-500',
+                    )}
+                  />
+                )}
               </TableHead>
             ))}
           </TableRow>
@@ -73,7 +88,9 @@ export default function DataTable<TData>({ columns, data }: DataTableProps<TData
                     cell.column.columnDef.meta?.align === 'right' && 'justify-end',
                   )}
                 >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  <div className="truncate">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </div>
                 </TableCell>
               ))}
             </TableRow>
