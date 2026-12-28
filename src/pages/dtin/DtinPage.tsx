@@ -181,7 +181,7 @@ export default function DtinPage() {
       </SearchPanel>
 
       <div>
-        <DataTable columns={dtinColumns} data={rows} />
+        <DataTable columns={dtinColumns} data={rows} persistKey="dtin" />
       </div>
     </div>
   )
