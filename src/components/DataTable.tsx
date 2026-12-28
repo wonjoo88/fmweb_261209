@@ -5,6 +5,7 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnOrderState,
   type ColumnSizingState,
 } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
@@ -20,6 +21,7 @@ interface DataTableProps<TData> {
 
 // 저장소에 쓸 이름. accessToken, user 같은 다른 값과 겹치지 않게 앞에 붙인다
 const toStorageKey = (persistKey: string) => `columnSizing:${persistKey}`
+const toOrderStorageKey = (persistKey: string) => `columnOrder:${persistKey}`
 
 // 저장해 둔 열 너비 읽기. 없거나 읽을 수 없으면 빈 객체
 const loadColumnSizing = (persistKey?: string): ColumnSizingState => {
@@ -40,8 +42,29 @@ const saveColumnSizing = (persistKey: string, columnSizing: ColumnSizingState) =
   localStorage.setItem(toStorageKey(persistKey), JSON.stringify(columnSizing))
 }
 
+// 저장해둔 순서 읽기.
+const loadColumnOrder = (persistKey?: string): ColumnOrderState => {
+  if (!persistKey) return []
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(toOrderStorageKey(persistKey)) ?? '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
+
+// 열 순서 저장하기
+const saveColumnOrder = (persistKey: string, columnOrder: ColumnOrderState) => {
+  localStorage.setItem(toOrderStorageKey(persistKey), JSON.stringify(columnOrder))
+}
+
 export default function DataTable<TData>({ columns, data, persistKey }: DataTableProps<TData>) {
   const [columnSizing, setColumnSizing] = useState(() => loadColumnSizing(persistKey))
+  // const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]) // 빈 배열이면 열 정의 순서
+  const [columnOrder, setColumnOrder] = useState(() => loadColumnOrder(persistKey)) // 빈 배열이면 열 정의 순서
+  const [draggingId, setDraggingId] = useState<string | null>(null) // 끌고 있는 열
+  const [dragOverId, setDragOverId] = useState<string | null>(null) // 그 아래에 있는 열
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -52,9 +75,23 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
     sortDescFirst: false,
     columnResizeMode: 'onChange',
     defaultColumn: { minSize: 80 },
-    state: { columnSizing },
+    state: { columnSizing, columnOrder },
     onColumnSizingChange: setColumnSizing,
+    onColumnOrderChange: setColumnOrder,
   })
+
+  // 끌던 열을 놓은 열의 자리로 옮긴다.
+  const moveColumn = (fromId: string, toId: string) => {
+    const order = table.getAllLeafColumns().map((column) => column.id)
+    const from = order.indexOf(fromId)
+    const to = order.indexOf(toId)
+
+    if (from === -1 || to === -1 || from === to) return
+
+    const [moved] = order.splice(from, 1)
+    order.splice(to, 0, moved)
+    setColumnOrder(order)
+  }
 
   useEffect(() => {
     if (!persistKey) return
@@ -62,9 +99,24 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
     saveColumnSizing(persistKey, columnSizing)
   }, [persistKey, columnSizing])
 
+  useEffect(() => {
+    if (!persistKey) return
+
+    saveColumnOrder(persistKey, columnOrder)
+  }, [persistKey, columnOrder])
+
   return (
     <div className="mt-5">
-      <div className="mb-2 flex justify-end">
+      <div className="mb-2 flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={columnOrder.length === 0}
+          onClick={() => table.resetColumnOrder()}
+        >
+          열 순서 초기화
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -83,7 +135,42 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
                 <TableHead
                   key={header.id}
                   style={{ width: header.getSize() }}
-                  className="relative flex shrink-0 items-center justify-center text-xs text-muted-foreground"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move'
+                    e.dataTransfer.setData('application/x-column', header.column.id)
+                    setDraggingId(header.column.id)
+                  }}
+
+                  onDragEnd={() => {
+                    setDraggingId(null)
+                    setDragOverId(null)
+                  }}
+
+                  onDragOver={(e) => {
+                    if (!draggingId) return
+
+                    e.preventDefault()
+                    setDragOverId(header.column.id)
+                  }}
+
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setDragOverId(null)
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (!draggingId) return
+                    e.preventDefault()
+                    moveColumn(draggingId, header.column.id)
+                  }}
+                  className={cn(
+                    'relative flex shrink-0 cursor-grab items-center justify-center text-xs text-muted-foreground',
+                    draggingId === header.column.id && 'opacity-50',
+                    dragOverId === header.column.id &&
+                      draggingId !== header.column.id &&
+                      'rounded-md bg-primary/10',
+                  )}
                 >
                   <button
                     type="button"
@@ -97,6 +184,11 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
                   </button>
                   {header.column.getCanResize() && (
                     <div
+                      draggable
+                      onDragStart={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                      }}
                       onMouseDown={header.getResizeHandler()}
                       onTouchStart={header.getResizeHandler()}
                       onDoubleClick={() => header.column.resetSize()}
