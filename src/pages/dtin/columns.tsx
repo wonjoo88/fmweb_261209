@@ -1,20 +1,32 @@
 import { hasFlag } from 'country-flag-icons'
 import * as Flags from 'country-flag-icons/react/3x2'
 import type { ColumnDef } from '@tanstack/react-table'
-import type { DtinItem } from '@/types/dtin'
+import type { DtinItem, DtinStatus } from '@/types/dtin'
 import { format } from 'date-fns'
 import { ORDER_STATUS_OPTIONS } from '@/constants/options'
 import StatusBadge from '@/components/StatusBadge'
 
+const statusOrder = (status: DtinStatus) => {
+  const index = ORDER_STATUS_OPTIONS.findIndex((o) => o.value === status)
+
+  return index === -1 ? ORDER_STATUS_OPTIONS.length : index
+}
+
 const toDateTime = (v?: number | null) => (v ? format(new Date(v * 1000), 'yyyy-MM-dd HH:mm') : '')
 
 export const dtinColumns: ColumnDef<DtinItem>[] = [
-  { accessorKey: 'ganNo', header: '주문번호', meta: { align: 'center' }, size: 260 },
+  {
+    accessorKey: 'ganNo',
+    header: '주문번호',
+    meta: { align: 'center' },
+    size: 260,
+  },
   { accessorKey: 'dataId', header: '접수번호', meta: { align: 'center' }, size: 200 },
   {
     accessorKey: 'status',
     header: '입고상태',
     meta: { align: 'center' },
+    sortingFn: (a, b) => statusOrder(a.original.status) - statusOrder(b.original.status),
     cell: ({ row }) => {
       const status = row.original.status
       const label = ORDER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status
@@ -45,16 +57,19 @@ export const dtinColumns: ColumnDef<DtinItem>[] = [
     cell: ({ row }) => toDateTime(row.original.dataRegDt),
   },
   {
-    accessorKey: 'arvDt',
+    id: 'arvDt',
+    accessorFn: (row) => row.arvDt || undefined,
     header: '창고 도착일',
     meta: { align: 'center' },
-    cell: ({ row }) => toDateTime(row.original.arvDt),
+    sortUndefined: 'last',
+    cell: ({ getValue }) => toDateTime(getValue<number | undefined>()),
   },
   {
-    accessorKey: 'dataUpdDt',
+    id: 'dataUpdDt',
+    accessorFn: (row) => (row.status === 'COMPLETED' ? row.dataUpdDt || undefined : undefined),
     header: '입고 완료일',
     meta: { align: 'center' },
-    cell: ({ row }) =>
-      row.original.status === 'COMPLETED' ? toDateTime(row.original.dataUpdDt) : '',
+    sortUndefined: 'last',
+    cell: ({ getValue }) => toDateTime(getValue<number | undefined>()),
   },
 ]

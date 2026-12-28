@@ -1,6 +1,13 @@
 import { cn } from 'cn'
-import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
+import {
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+} from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 
 interface DataTableProps<TData> {
   columns: ColumnDef<TData>[]
@@ -8,7 +15,14 @@ interface DataTableProps<TData> {
 }
 
 export default function DataTable<TData>({ columns, data }: DataTableProps<TData>) {
-  const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() })
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    data,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    sortDescFirst: false,
+  })
 
   return (
     <Table className="mt-5 grid" style={{ minWidth: table.getTotalSize() }}>
@@ -21,7 +35,16 @@ export default function DataTable<TData>({ columns, data }: DataTableProps<TData
                 style={{ width: header.getSize() }}
                 className="flex shrink-0 items-center justify-center text-xs text-muted-foreground"
               >
-                {flexRender(header.column.columnDef.header, header.getContext())}
+                <button
+                  type="button"
+                  disabled={!header.column.getCanSort()}
+                  onClick={header.column.getToggleSortingHandler()}
+                  className="flex cursor-pointer items-center gap-1"
+                >
+                  {flexRender(header.column.columnDef.header, header.getContext())}
+                  {header.column.getIsSorted() === 'asc' && <ArrowUp className="size-3" />}
+                  {header.column.getIsSorted() === 'desc' && <ArrowDown className="size-3" />}
+                </button>
               </TableHead>
             ))}
           </TableRow>
