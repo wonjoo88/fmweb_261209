@@ -21,6 +21,7 @@ import type {
 import DataTable from '@/components/DataTable'
 import { dtinColumns } from './columns'
 import DtinDetail from './DtinDetail'
+import { saveBlob } from '@/lib/download'
 
 interface DtinFilters {
   wmslk: string
@@ -109,6 +110,16 @@ export default function DtinPage() {
     }
   }
 
+  const handleExcelDown = async (item: DtinItem) => {
+    try {
+      const res = await api.get<Blob>(`/dtin/dn/${item.idx}`, { responseType: 'blob' })
+
+      saveBlob(res.data, `inbound_${item.dataId ?? item.idx}.xlsx`)
+    } catch {
+      toast.error('엑셀 파일을 내려받지 못했습니다.')
+    }
+  }
+
   return (
     <div>
       {loading && (
@@ -188,6 +199,7 @@ export default function DtinPage() {
           persistKey="dtin"
           getRowId={(row) => String(row.idx)}
           renderDetail={(item) => <DtinDetail item={item} />}
+          rowExcelDown={handleExcelDown}
         />
       </div>
     </div>
