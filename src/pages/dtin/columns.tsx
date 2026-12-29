@@ -12,7 +12,31 @@ const statusOrder = (status: DtinStatus) => {
   return index === -1 ? ORDER_STATUS_OPTIONS.length : index
 }
 
-const toDateTime = (v?: number | null) => (v ? format(new Date(v * 1000), 'yyyy-MM-dd HH:mm') : '')
+// const toDateTime = (v?: number | null) => (v ? format(new Date(v * 1000), 'yyyy-MM-dd HH:mm') : '')
+// 날짜와 시각을 두 줄로 그린다. 값이 없으면 빈칸
+const toDateTime = (v?: number | null) => {
+  if (!v) return ''
+
+  const date = new Date(v * 1000)
+
+  return (
+    <div>
+      <div>{format(date, 'yyyy-MM-dd')}</div>
+      <div className="text-xs text-muted-foreground">{format(date, 'HH:mm')}</div>
+    </div>
+  )
+}
+
+const regionNames = new Intl.DisplayNames(['ko'], { type: 'region' })
+
+// 국가 코드를 한글 이름으로 바꾼다. 바꿀 수 없는 코드는 그대로 돌려준다
+const toCountryName = (code: string) => {
+  try {
+    return regionNames.of(code) ?? code
+  } catch {
+    return code
+  }
+}
 
 export const dtinColumns: ColumnDef<DtinItem>[] = [
   {
@@ -44,7 +68,7 @@ export const dtinColumns: ColumnDef<DtinItem>[] = [
       return (
         <div className="flex items-center gap-1.5">
           {Flag && <Flag className="h-3 w-4.5 ring-1 ring-black/10" />}
-          {code}
+          {toCountryName(code)}
         </div>
       )
     },

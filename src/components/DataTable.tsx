@@ -150,8 +150,8 @@ export default function DataTable<TData>({
           열 너비 초기화
         </Button>
       </div>
-      <Table className="grid" style={{ minWidth: table.getTotalSize() + leadWidth }}>
-        <TableHeader className="grid [&_tr]:border-0">
+      <Table className="mt-5 grid" style={{ minWidth: table.getTotalSize() + leadWidth }}>
+        <TableHeader className="grid py-2 [&_tr]:border-0">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="flex hover:bg-transparent">
               {leadWidth > 0 && <TableHead style={{ width: leadWidth }} className="shrink-0" />}
@@ -189,7 +189,9 @@ export default function DataTable<TData>({
                     moveColumn(draggingId, header.column.id)
                   }}
                   className={cn(
-                    'relative flex shrink-0 cursor-grab items-center justify-center text-xs text-muted-foreground',
+                    'relative flex shrink-0 cursor-grab items-center px-4 text-xs text-muted-foreground',
+                    header.column.columnDef.meta?.align === 'center' && 'justify-center',
+                    header.column.columnDef.meta?.align === 'right' && 'justify-end',
                     draggingId === header.column.id && 'opacity-50',
                     dragOverId === header.column.id &&
                       draggingId !== header.column.id &&
@@ -265,7 +267,7 @@ export default function DataTable<TData>({
                           type="button"
                           aria-label="엑셀 다운로드"
                           onClick={() => rowExcelDown(row.original)}
-                          className="flex size-6 cursor-pointer items-center justify-center rounded-md border bg-white hover:bg-muted"
+                          className="flex size-6 cursor-pointer items-center justify-center rounded-md border bg-white text-emerald-600 hover:bg-muted"
                         >
                           <Download className="size-3.5" />
                         </button>
@@ -278,7 +280,7 @@ export default function DataTable<TData>({
                       key={cell.id}
                       style={{ width: cell.column.getSize() }}
                       className={cn(
-                        'flex shrink-0 items-center py-4',
+                        'flex shrink-0 items-center px-4 py-3.5',
                         cell.column.columnDef.meta?.align === 'center' && 'justify-center',
                         cell.column.columnDef.meta?.align === 'right' && 'justify-end',
                       )}
