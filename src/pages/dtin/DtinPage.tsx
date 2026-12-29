@@ -22,6 +22,7 @@ import DataTable from '@/components/DataTable'
 import { dtinColumns } from './columns'
 import DtinDetail from './DtinDetail'
 import { saveBlob } from '@/lib/download'
+import TablePagination from '@/components/TablePagination'
 
 interface DtinFilters {
   wmslk: string
@@ -42,10 +43,17 @@ const createInitialFilters = (): DtinFilters => ({
   keyword: '',
 })
 
+type DtinCondition = Omit<DtinListRequest, 'pageNo' | 'pageSize'>
+
 export default function DtinPage() {
   const [filters, setFilters] = useState(createInitialFilters)
   const [rows, setRows] = useState<DtinItem[]>([])
   const [loading, setLoading] = useState(false)
+
+  const [total, setTotal] = useState(0) // 조건에 맞는 전체 건수
+  const [pageNo, setPageNo] = useState(0) // 0이 첫 페이지
+  const [pageSize, setPageSize] = useState(500)
+  const [condition, setCondition] = useState<DtinCondition | null>(null) // 마지막으로 조회한 조건
 
   // 값 하나만 바꾸는 함수
   const setFilter = <K extends keyof DtinFilters>(key: K, value: DtinFilters[K]) =>
@@ -67,15 +75,81 @@ export default function DtinPage() {
     setFilter('endDt', date)
   }
 
-  const handleSearch = async () => {
+  // const handleSearch = async () => {
+  //   if (loading) return
+
+  //   if (!filters.startDt || !filters.endDt) {
+  //     toast.error('조회 기간을 선택해주세요.')
+  //     return
+  //   }
+
+  //   const params: DtinListRequest = {
+  //     wmsLinkId: Number(filters.wmslk),
+  //     startDt:
+  //       Date.UTC(
+  //         filters.startDt.getFullYear(),
+  //         filters.startDt.getMonth(),
+  //         filters.startDt.getDate(),
+  //       ) / 1000,
+  //     endDt:
+  //       Date.UTC(
+  //         filters.endDt.getFullYear(),
+  //         filters.endDt.getMonth(),
+  //         filters.endDt.getDate(),
+  //         23,
+  //         59,
+  //         59,
+  //       ) / 1000,
+  //     searchDt: filters.searchDt as DtinSearchDt,
+  //     search: filters.keyword.trim() || undefined,
+  //     status: filters.status ? (filters.status as DtinStatus) : undefined,
+  //     pageNo: 0,
+  //     pageSize: 100,
+  //   }
+
+  //   setLoading(true)
+  //   try {
+  //     const res = await api.get<DtinListResponse>('/dtin', { params })
+  //     setRows(res.data)
+  //   } catch {
+  //     toast.error('목록을 불러오지 못했습니다.')
+  //   } finally {
+  //     setLoading(false)
+  //   }
+  // }
+
+  // 목록 한 페이지를 불러온다. 첫 페이지를 부를 때만 전체 건수도 같이 묻는다.
+  const loadPage = async (cond: DtinCondition, nextPageNo: number, nextPageSize: number) => {
     if (loading) return
 
+    const params: DtinListRequest = { ...cond, pageNo: nextPageNo, pageSize: nextPageSize }
+
+    setLoading(true)
+    try {
+      const [listRes, cntRes] = await Promise.all([
+        api.get<DtinListResponse>('/dtin', { params }),
+        nextPageNo === 0 ? api.get<number>('/dtin/cnt', { params: cond }) : null,
+      ])
+
+      setRows(listRes.data)
+      if (cntRes) setTotal(cntRes.data)
+      setCondition(cond)
+      setPageNo(nextPageNo)
+      setPageSize(nextPageSize)
+    } catch {
+      toast.error('목록을 불러오지 못했습니다.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSearch = () => {
     if (!filters.startDt || !filters.endDt) {
       toast.error('조회 기간을 선택해주세요.')
       return
     }
 
-    const params: DtinListRequest = {
+    const cond: DtinCondition = {
       wmsLinkId: Number(filters.wmslk),
       startDt:
         Date.UTC(
@@ -95,19 +169,25 @@ export default function DtinPage() {
       searchDt: filters.searchDt as DtinSearchDt,
       search: filters.keyword.trim() || undefined,
       status: filters.status ? (filters.status as DtinStatus) : undefined,
-      pageNo: 0,
-      pageSize: 100,
     }
 
-    setLoading(true)
-    try {
-      const res = await api.get<DtinListResponse>('/dtin', { params })
-      setRows(res.data)
-    } catch {
-      toast.error('목록을 불러오지 못했습니다.')
-    } finally {
-      setLoading(false)
+    loadPage(cond, 0, pageSize)
+  }
+
+  const handlePageChange = (nextPageNo: number) => {
+    if (!condition) return
+
+    loadPage(condition, nextPageNo, pageSize)
+  }
+
+  // 페이지 크기를 바꾸면 첫 페이지부터 다시 부른다. 아직 조회 전이면 크기만 바꿔 둔다
+  const handlePageSizeChange = (nextPageSize: number) => {
+    if (!condition) {
+      setPageSize(nextPageSize)
+      return
     }
+
+    loadPage(condition, 0, nextPageSize)
   }
 
   const handleExcelDown = async (item: DtinItem) => {
@@ -121,7 +201,7 @@ export default function DtinPage() {
   }
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       {loading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
           <Oval
@@ -192,14 +272,22 @@ export default function DtinPage() {
         />
       </SearchPanel>
 
-      <div>
+      <div className="flex min-h-0 flex-1 flex-col">
         <DataTable
           columns={dtinColumns}
           data={rows}
+          totalNum={total}
           persistKey="dtin"
           getRowId={(row) => String(row.idx)}
           renderDetail={(item) => <DtinDetail item={item} />}
           rowExcelDown={handleExcelDown}
+        />
+        <TablePagination
+          pageNo={pageNo}
+          pageSize={pageSize}
+          total={total}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
         />
       </div>
     </div>

@@ -11,12 +11,13 @@ import {
 } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 import { ArrowDown, ArrowUp, Download, Minus, Plus } from 'lucide-react'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from './ui/button'
 
 interface DataTableProps<TData> {
   columns: ColumnDef<TData>[]
   data: TData[]
+  totalNum: number
   persistKey?: string
   getRowId?: (row: TData) => string // 줄을 구분하는 값. 펼침 상태를 이 값으로 기억한다
   renderDetail?: (row: TData) => ReactNode // 넘기면 줄마다 + 버튼이 생기고, 펼치면 이 내용을 그린다
@@ -69,11 +70,19 @@ const saveColumnOrder = (persistKey: string, columnOrder: ColumnOrderState) => {
 export default function DataTable<TData>({
   columns,
   data,
+  totalNum,
   persistKey,
   getRowId,
   renderDetail,
   rowExcelDown,
 }: DataTableProps<TData>) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // 목록이 바뀌면(조회, 페이지 이동) 표 안쪽 스크롤을 맨 위로 올린다
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [data])
+
   const [columnSizing, setColumnSizing] = useState(() => loadColumnSizing(persistKey))
   // const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]) // 빈 배열이면 열 정의 순서
   const [columnOrder, setColumnOrder] = useState(() => loadColumnOrder(persistKey)) // 빈 배열이면 열 정의 순서
@@ -129,29 +138,36 @@ export default function DataTable<TData>({
   }, [persistKey, columnOrder])
 
   return (
-    <div className="mt-5">
-      <div className="mb-2 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={columnOrder.length === 0}
-          onClick={() => table.resetColumnOrder()}
-        >
-          열 순서 초기화
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={Object.keys(columnSizing).length === 0}
-          onClick={() => table.resetColumnSizing()}
-        >
-          열 너비 초기화
-        </Button>
+    <div className="mt-5 flex min-h-0 flex-1 flex-col">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="text-sm">총 {totalNum.toLocaleString()}건</div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={columnOrder.length === 0}
+            onClick={() => table.resetColumnOrder()}
+          >
+            열 순서 초기화
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={Object.keys(columnSizing).length === 0}
+            onClick={() => table.resetColumnSizing()}
+          >
+            열 너비 초기화
+          </Button>
+        </div>
       </div>
-      <Table className="mt-5 grid" style={{ minWidth: table.getTotalSize() + leadWidth }}>
-        <TableHeader className="grid py-2 [&_tr]:border-0">
+      <Table
+        container={{ ref: scrollRef, className: 'min-h-64 flex-1' }}
+        className="mt-5 grid"
+        style={{ minWidth: table.getTotalSize() + leadWidth }}
+      >
+        <TableHeader className="sticky top-0 z-10 grid bg-gray-50 py-2 [&_tr]:border-0">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="flex hover:bg-transparent">
               {leadWidth > 0 && <TableHead style={{ width: leadWidth }} className="shrink-0" />}
