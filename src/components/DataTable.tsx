@@ -7,17 +7,22 @@ import {
   type ColumnDef,
   type ColumnOrderState,
   type ColumnSizingState,
+  type ExpandedState,
 } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
-import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowUp, Minus, Plus } from 'lucide-react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Button } from './ui/button'
 
 interface DataTableProps<TData> {
   columns: ColumnDef<TData>[]
   data: TData[]
   persistKey?: string
+  getRowId?: (row: TData) => string // 줄을 구분하는 값. 펼침 상태를 이 값으로 기억한다
+  renderDetail?: (row: TData) => ReactNode // 넘기면 줄마다 + 버튼이 생기고, 펼치면 이 내용을 그린다
 }
+
+const EXPAND_CELL_WIDTH = 56 // + 버튼 칸 너비
 
 // 저장소에 쓸 이름. accessToken, user 같은 다른 값과 겹치지 않게 앞에 붙인다
 const toStorageKey = (persistKey: string) => `columnSizing:${persistKey}`
@@ -59,12 +64,20 @@ const saveColumnOrder = (persistKey: string, columnOrder: ColumnOrderState) => {
   localStorage.setItem(toOrderStorageKey(persistKey), JSON.stringify(columnOrder))
 }
 
-export default function DataTable<TData>({ columns, data, persistKey }: DataTableProps<TData>) {
+export default function DataTable<TData>({
+  columns,
+  data,
+  persistKey,
+  getRowId,
+  renderDetail,
+}: DataTableProps<TData>) {
   const [columnSizing, setColumnSizing] = useState(() => loadColumnSizing(persistKey))
   // const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]) // 빈 배열이면 열 정의 순서
   const [columnOrder, setColumnOrder] = useState(() => loadColumnOrder(persistKey)) // 빈 배열이면 열 정의 순서
   const [draggingId, setDraggingId] = useState<string | null>(null) // 끌고 있는 열
   const [dragOverId, setDragOverId] = useState<string | null>(null) // 그 아래에 있는 열
+
+  const [expanded, setExpanded] = useState<ExpandedState>({}) // 펼친 줄. { 줄 id: true }
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -75,7 +88,10 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
     sortDescFirst: false,
     columnResizeMode: 'onChange',
     defaultColumn: { minSize: 80 },
-    state: { columnSizing, columnOrder },
+    getRowId,
+    getRowCanExpand: () => Boolean(renderDetail), // 상세 내용이 있을 때만 펼칠 수 있다
+    state: { columnSizing, columnOrder, expanded },
+    onExpandedChange: setExpanded,
     onColumnSizingChange: setColumnSizing,
     onColumnOrderChange: setColumnOrder,
   })
@@ -127,10 +143,16 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
           열 너비 초기화
         </Button>
       </div>
-      <Table className="grid" style={{ minWidth: table.getTotalSize() }}>
+      <Table
+        className="grid"
+        style={{ minWidth: table.getTotalSize() + (renderDetail ? EXPAND_CELL_WIDTH : 0) }}
+      >
         <TableHeader className="grid [&_tr]:border-0">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="flex hover:bg-transparent">
+              {renderDetail && (
+                <TableHead style={{ width: EXPAND_CELL_WIDTH }} className="shrink-0" />
+              )}
               {headerGroup.headers.map((header) => (
                 <TableHead
                   key={header.id}
@@ -214,26 +236,52 @@ export default function DataTable<TData>({ columns, data, persistKey }: DataTabl
             </TableRow>
           ) : (
             table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                className="flex rounded-xl border-0 bg-white shadow-xs hover:bg-white"
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    style={{ width: cell.column.getSize() }}
-                    className={cn(
-                      'flex shrink-0 items-center py-4',
-                      cell.column.columnDef.meta?.align === 'center' && 'justify-center',
-                      cell.column.columnDef.meta?.align === 'right' && 'justify-end',
-                    )}
-                  >
-                    <div className="truncate">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </div>
-                  </TableCell>
-                ))}
-              </TableRow>
+              <Fragment key={row.id}>
+                <TableRow className="flex rounded-xl border-0 bg-white shadow-xs hover:bg-white has-aria-expanded:bg-violet-100">
+                  {renderDetail && (
+                    <TableCell
+                      style={{ width: EXPAND_CELL_WIDTH }}
+                      className="flex shrink-0 items-center justify-center py-4"
+                    >
+                      <button
+                        type="button"
+                        aria-label={row.getIsExpanded() ? '접기' : '펼치기'}
+                        aria-expanded={row.getIsExpanded()}
+                        onClick={row.getToggleExpandedHandler()}
+                        className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-black/5"
+                      >
+                        {row.getIsExpanded() ? (
+                          <Minus className="size-4" />
+                        ) : (
+                          <Plus className="size-4" />
+                        )}
+                      </button>
+                    </TableCell>
+                  )}
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell
+                      key={cell.id}
+                      style={{ width: cell.column.getSize() }}
+                      className={cn(
+                        'flex shrink-0 items-center py-4',
+                        cell.column.columnDef.meta?.align === 'center' && 'justify-center',
+                        cell.column.columnDef.meta?.align === 'right' && 'justify-end',
+                      )}
+                    >
+                      <div className="truncate">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </div>
+                    </TableCell>
+                  ))}
+                </TableRow>
+                {renderDetail && row.getIsExpanded() && (
+                  <TableRow className="flex border-0 hover:bg-transparent">
+                    <TableCell className="w-full px-5 py-3 whitespace-normal">
+                      {renderDetail(row.original)}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
             ))
           )}
         </TableBody>

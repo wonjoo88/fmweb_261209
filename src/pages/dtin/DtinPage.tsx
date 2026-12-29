@@ -20,6 +20,7 @@ import type {
 } from '@/types/dtin'
 import DataTable from '@/components/DataTable'
 import { dtinColumns } from './columns'
+import DtinDetail from './DtinDetail'
 
 interface DtinFilters {
   wmslk: string
@@ -181,7 +182,13 @@ export default function DtinPage() {
       </SearchPanel>
 
       <div>
-        <DataTable columns={dtinColumns} data={rows} persistKey="dtin" />
+        <DataTable
+          columns={dtinColumns}
+          data={rows}
+          persistKey="dtin"
+          getRowId={(row) => String(row.idx)}
+          renderDetail={(item) => <DtinDetail item={item} />}
+        />
       </div>
     </div>
   )
