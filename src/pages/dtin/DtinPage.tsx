@@ -245,7 +245,6 @@ export default function DtinPage() {
             />
           </>
         }
-        detailSearchTitle="Detailed Search"
         onSearch={handleSearch}
         onReset={() => {
           setFilters(createInitialFilters())
