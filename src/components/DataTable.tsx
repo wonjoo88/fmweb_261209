@@ -10,9 +10,10 @@ import {
   type ExpandedState,
 } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
-import { ArrowDown, ArrowUp, Download, Minus, Plus } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Check, Download, Minus, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from './ui/button'
+import { useVirtualizer } from '@tanstack/react-virtual'
 
 interface DataTableProps<TData> {
   columns: ColumnDef<TData>[]
@@ -91,6 +92,8 @@ export default function DataTable<TData>({
 
   const [expanded, setExpanded] = useState<ExpandedState>({}) // 펼친 줄. { 줄 id: true }
 
+  const [virtualOn, setVirtualOn] = useState(true)
+
   // 줄 맨 앞 버튼 칸의 너비. 버튼이 하나면 56, 둘이면 88, 없으면 0(칸을 그리지 않는다)
   const buttonCount = (renderDetail ? 1 : 0) + (rowExcelDown ? 1 : 0)
   const leadWidth = buttonCount > 0 ? buttonCount * ROW_BUTTON_SLOT + ROW_BUTTON_PADDING : 0
@@ -111,6 +114,40 @@ export default function DataTable<TData>({
     onColumnSizingChange: setColumnSizing,
     onColumnOrderChange: setColumnOrder,
   })
+
+  const { rows } = table.getRowModel()
+
+  // 화면에 그려질 row 줄. 순서대로 펴기
+  const lines = rows.flatMap(
+    (row) =>
+      renderDetail && row.getIsExpanded()
+        ? // 상세를 그리는 함수를 받았고, 이 줄이 지금 펼쳐져 있으면
+
+          [
+            { key: row.id, row, isDetail: false },
+            { key: `${row.id}:detail`, row, isDetail: true }, // ? [줄, 상세 줄] // 펼쳐져 있으면 두 칸
+          ]
+        : [{ key: row.id, row, isDetail: false }], // : [줄] // 아니면 한 칸
+  )
+
+  const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
+    count: lines.length, // 칸이 모두 몇 개인지
+    enabled: virtualOn, // 켜고 끄기 (기본 켜짐)
+    getScrollElement: () => scrollRef.current, // 창(스크롤 상자)이 어느 요소인지
+    estimateSize: () => 64, // 칸 하나의 높이를 얼마로 가정할지
+    getItemKey: (index) => lines[index].key, // 칸마다 붙일 이름표
+    gap: 8, // 줄 사이 간격
+    overscan: 5, // 창 밖으로 더 그려 둘 칸 수 (기본 1)
+  })
+
+  console.log(rowVirtualizer.getVirtualItems())
+
+  // const drawnLines = virtualOn
+  // ? 켜졌을 때: 창에 걸친 칸만
+  // : 꺼졌을 때: 전부
+  const drawnLines = virtualOn
+    ? rowVirtualizer.getVirtualItems().map((item) => ({ line: lines[item.index], item }))
+    : lines.map((line) => ({ line, item: null }))
 
   // 끌던 열을 놓은 열의 자리로 옮긴다.
   const moveColumn = (fromId: string, toId: string) => {
@@ -142,6 +179,18 @@ export default function DataTable<TData>({
       <div className="mb-2 flex items-center justify-between">
         <div className="text-sm">총 {totalNum.toLocaleString()}건</div>
         <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={!virtualOn}
+            title="켜면 모든 줄을 그려서 Ctrl+F로 찾을 수 있습니다. 줄이 많으면 느려집니다."
+            onClick={() => setVirtualOn((prev) => !prev)}
+            className="aria-pressed:bg-muted"
+          >
+            {!virtualOn && <Check />}
+            전체 줄 표시
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -247,74 +296,90 @@ export default function DataTable<TData>({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody className="grid gap-2">
-          {table.getRowModel().rows.length === 0 ? (
+        <TableBody
+          className={virtualOn ? 'relative grid' : 'grid gap-2'}
+          style={
+            virtualOn && lines.length > 0 ? { height: rowVirtualizer.getTotalSize() } : undefined
+          }
+        >
+          {lines.length === 0 ? (
             <TableRow className="flex rounded-xl border-0 bg-white hover:bg-white">
               <TableCell className="flex h-24 w-full items-center justify-center">
                 표시할 정보 없음
               </TableCell>
             </TableRow>
           ) : (
-            table.getRowModel().rows.map((row) => (
-              <Fragment key={row.id}>
-                <TableRow className="flex rounded-xl border-0 bg-white shadow-xs hover:bg-white has-aria-expanded:bg-violet-100">
-                  {leadWidth > 0 && (
-                    <TableCell
-                      style={{ width: leadWidth }}
-                      className="flex shrink-0 items-center justify-center gap-1 py-4"
-                    >
-                      {renderDetail && (
-                        <button
-                          type="button"
-                          aria-label={row.getIsExpanded() ? '접기' : '펼치기'}
-                          aria-expanded={row.getIsExpanded()}
-                          onClick={row.getToggleExpandedHandler()}
-                          className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-black/5"
-                        >
-                          {row.getIsExpanded() ? (
-                            <Minus className="size-4" />
-                          ) : (
-                            <Plus className="size-4" />
-                          )}
-                        </button>
-                      )}
-                      {rowExcelDown && (
-                        <button
-                          type="button"
-                          aria-label="엑셀 다운로드"
-                          onClick={() => rowExcelDown(row.original)}
-                          className="flex size-6 cursor-pointer items-center justify-center rounded-md border bg-white text-emerald-600 hover:bg-muted"
-                        >
-                          <Download className="size-3.5" />
-                        </button>
-                      )}
-                    </TableCell>
-                  )}
-
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      style={{ width: cell.column.getSize() }}
-                      className={cn(
-                        'flex shrink-0 items-center px-4 py-3.5',
-                        cell.column.columnDef.meta?.align === 'center' && 'justify-center',
-                        cell.column.columnDef.meta?.align === 'right' && 'justify-end',
-                      )}
-                    >
-                      <div className="truncate">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </div>
-                    </TableCell>
-                  ))}
-                </TableRow>
-                {renderDetail && row.getIsExpanded() && (
-                  <TableRow className="flex border-0 hover:bg-transparent">
-                    <TableCell className="w-full px-5 py-3 whitespace-normal">
-                      {renderDetail(row.original)}
-                    </TableCell>
-                  </TableRow>
+            drawnLines.map(({ line, item }) => (
+              <TableRow
+                key={line.key}
+                data-index={item?.index}
+                ref={item ? rowVirtualizer.measureElement : undefined}
+                style={item ? { transform: `translateY(${item.start}px)` } : undefined}
+                className={cn(
+                  'flex border-0',
+                  item && 'absolute top-0 left-0 w-full',
+                  line.isDetail
+                    ? 'hover:bg-transparent'
+                    : 'rounded-xl bg-white shadow-xs hover:bg-white has-aria-expanded:bg-violet-100',
                 )}
-              </Fragment>
+              >
+                {line.isDetail ? (
+                  <TableCell className="w-full px-5 py-3 whitespace-normal">
+                    {renderDetail?.(line.row.original)}
+                  </TableCell>
+                ) : (
+                  <>
+                    {leadWidth > 0 && (
+                      <TableCell
+                        style={{ width: leadWidth }}
+                        className="flex shrink-0 items-center justify-center gap-1 py-4"
+                      >
+                        {renderDetail && (
+                          <button
+                            type="button"
+                            aria-label={line.row.getIsExpanded() ? '접기' : '펼치기'}
+                            aria-expanded={line.row.getIsExpanded()}
+                            onClick={line.row.getToggleExpandedHandler()}
+                            className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-black/5"
+                          >
+                            {line.row.getIsExpanded() ? (
+                              <Minus className="size-4" />
+                            ) : (
+                              <Plus className="size-4" />
+                            )}
+                          </button>
+                        )}
+                        {rowExcelDown && (
+                          <button
+                            type="button"
+                            aria-label="엑셀 다운로드"
+                            onClick={() => rowExcelDown(line.row.original)}
+                            className="flex size-6 cursor-pointer items-center justify-center rounded-md border bg-white text-emerald-600 hover:bg-muted"
+                          >
+                            <Download className="size-3.5" />
+                          </button>
+                        )}
+                      </TableCell>
+                    )}
+
+                    {line.row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        style={{ width: cell.column.getSize() }}
+                        className={cn(
+                          'flex shrink-0 items-center px-4 py-3.5',
+                          cell.column.columnDef.meta?.align === 'center' && 'justify-center',
+                          cell.column.columnDef.meta?.align === 'right' && 'justify-end',
+                        )}
+                      >
+                        <div className="truncate">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
+                      </TableCell>
+                    ))}
+                  </>
+                )}
+              </TableRow>
             ))
           )}
         </TableBody>
