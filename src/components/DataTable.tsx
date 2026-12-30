@@ -140,8 +140,6 @@ export default function DataTable<TData>({
     overscan: 5, // 창 밖으로 더 그려 둘 칸 수 (기본 1)
   })
 
-  console.log(rowVirtualizer.getVirtualItems())
-
   // const drawnLines = virtualOn
   // ? 켜졌을 때: 창에 걸친 칸만
   // : 꺼졌을 때: 전부
